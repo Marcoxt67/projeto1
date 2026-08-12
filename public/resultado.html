@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultado | Jogo de Intervenção</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .result { width:min(900px,92%); margin:auto; padding:70px 0; }
+        .box { padding:40px; border:1px solid var(--border); border-radius:24px; background:var(--surface); }
+        .loading { color:var(--muted); line-height:1.7; }
+        .strategy { margin-top:25px; display:grid; gap:12px; }
+        .item { padding:16px; border-radius:14px; background:var(--surface-light); border:1px solid var(--border); }
+        .label { display:block; color:var(--muted); font-size:11px; font-weight:800; letter-spacing:1.5px; margin-bottom:7px; text-transform:uppercase; }
+        
+        /* Estilos da avaliação */
+        .score-badge { 
+            display: inline-block; 
+            font-size: 24px; 
+            font-weight: 800; 
+            padding: 12px 20px; 
+            border-radius: 12px; 
+            background: var(--blue); 
+            color: white;
+            margin: 15px 0;
+        }
+
+        .score-badge.low { background: #ef4444; }
+        .score-badge.medium { background: #f59e0b; }
+        .score-badge.high { background: #10b981; }
+
+        .criteria-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .criterion {
+            padding: 20px;
+            border-radius: 14px;
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+        }
+
+        .criterion-title {
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .criterion-score {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--blue);
+            margin: 10px 0;
+        }
+
+        .criterion-score.high { color: #10b981; }
+        .criterion-score.low { color: #ef4444; }
+
+        .criterion-description {
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--muted);
+        }
+
+        .analysis-section {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 14px;
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+        }
+
+        .analysis-title {
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .analysis-text {
+            font-size: 14px;
+            line-height: 1.8;
+            color: var(--text);
+        }
+
+        .list-items {
+            margin-top: 15px;
+            display: grid;
+            gap: 8px;
+        }
+
+        .list-item {
+            padding: 12px;
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--text);
+            border-left: 3px solid var(--blue);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .list-item.strength { border-left-color: #10b981; }
+        .list-item.weakness { border-left-color: #ef4444; }
+
+        .back { 
+            display: inline-flex; 
+            margin-top: 25px; 
+            padding: 13px 18px; 
+            border-radius: 12px; 
+            background: var(--blue); 
+            color: white;
+            text-decoration: none;
+            font-weight: 800;
+            cursor: pointer;
+            border: none;
+        }
+
+        .back:hover { opacity: 0.9; }
+
+        .error-message {
+            padding: 20px;
+            border-radius: 12px;
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            margin: 15px 0;
+        }
+
+        .strategy-box {
+            margin: 25px 0;
+            padding: 20px;
+            border-radius: 14px;
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+        }
+
+        .strategy-items {
+            display: grid;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .strategy-item {
+            padding: 12px;
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--text);
+            border-left: 3px solid var(--blue);
+            font-size: 13px;
+        }
+
+        .strategy-item.problem { border-left-color: #10b981; }
+        .strategy-item.intervention { border-left-color: #f59e0b; }
+    </style>
+</head>
+<body>
+    <main class="result">
+        <div class="badge">ESTRATÉGIA AVALIADA</div>
+        <div class="box">
+            <h1 id="title">Sua estratégia</h1>
+            <p class="loading" id="status">Carregando avaliação...</p>
+            
+            <div id="error" class="error-message" style="display:none;"></div>
+            
+            <div id="evaluationContent" style="display:none;">
+                <!-- Nota Final -->
+                <div class="score-badge" id="scoreBadge"></div>
+                
+                <!-- Informações da Estratégia -->
+                <div class="strategy-box">
+                    <span class="label">Estratégia Escolhida</span>
+                    <div class="strategy-items" id="strategyItems"></div>
+                </div>
+
+                <!-- Análise Geral -->
+                <div class="analysis-section">
+                    <div class="analysis-title">Análise Geral</div>
+                    <div class="analysis-text" id="generalAnalysis"></div>
+                </div>
+
+                <!-- Critérios -->
+                <div style="margin-top: 30px;">
+                    <div class="analysis-title">Critérios de Avaliação</div>
+                    <div class="criteria-grid" id="criteriaGrid"></div>
+                </div>
+
+                <!-- Pontos Fortes -->
+                <div class="analysis-section">
+                    <div class="analysis-title">Pontos Fortes 💪</div>
+                    <div class="list-items" id="strengthsList"></div>
+                </div>
+
+                <!-- Pontos Fracos -->
+                <div class="analysis-section">
+                    <div class="analysis-title">Pontos a Melhorar 🎯</div>
+                    <div class="list-items" id="weaknessesList"></div>
+                </div>
+
+                <!-- Sugestão de Melhoria -->
+                <div class="analysis-section">
+                    <div class="analysis-title">Sugestão de Melhoria</div>
+                    <div class="analysis-text" id="suggestion"></div>
+                </div>
+            </div>
+
+            <div style="margin-top: 30px;">
+                <a class="back" href="jogo.html">Nova rodada</a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const id = new URLSearchParams(location.search).get("id");
+        const status = document.getElementById("status");
+        const error = document.getElementById("error");
+        const evaluationContent = document.getElementById("evaluationContent");
+        const scoreBadge = document.getElementById("scoreBadge");
+        const generalAnalysis = document.getElementById("generalAnalysis");
+        const criteriaGrid = document.getElementById("criteriaGrid");
+        const strengthsList = document.getElementById("strengthsList");
+        const weaknessesList = document.getElementById("weaknessesList");
+        const suggestion = document.getElementById("suggestion");
+        const strategyItems = document.getElementById("strategyItems");
+
+        const criteriaLabels = {
+            relacao_tema: "Relação com o Tema",
+            combate_problematica: "Combate à Problemática",
+            efetividade: "Efetividade",
+            complementaridade: "Complementaridade",
+            viabilidade: "Viabilidade"
+        };
+
+        async function carregarResultado() {
+            if (!id) {
+                error.textContent = "Nenhuma rodada foi informada.";
+                error.style.display = "block";
+                return;
+            }
+
+            try {
+                // Primeiro carrega dados da rodada
+                const rodadaResponse = await fetch(`/api/rodada/${id}`);
+                if (!rodadaResponse.ok) {
+                    throw new Error("Rodada não encontrada.");
+                }
+                const rodada = await rodadaResponse.json();
+
+                // Depois realiza a avaliação
+                const avaliacaoResponse = await fetch("/api/avaliacao", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ rodadaId: id })
+                });
+
+                if (!avaliacaoResponse.ok) {
+                    throw new Error("Erro ao avaliar estratégia.");
+                }
+
+                const avaliacao = await avaliacaoResponse.json();
+
+                // Renderiza a avaliação
+                renderizarAvaliacao(rodada, avaliacao);
+                status.style.display = "none";
+                evaluationContent.style.display = "block";
+            } catch (err) {
+                console.error(err);
+                error.textContent = err.message;
+                error.style.display = "block";
+            }
+        }
+
+        function getScoreClass(nota) {
+            if (nota >= 7) return "high";
+            if (nota >= 5) return "medium";
+            return "low";
+        }
+
+        function renderizarAvaliacao(rodada, avaliacao) {
+            // Nota Final
+            const scoreClass = getScoreClass(avaliacao.nota_final);
+            scoreBadge.className = `score-badge ${scoreClass}`;
+            scoreBadge.textContent = avaliacao.nota_final.toFixed(1);
+
+            // Estratégia
+            strategyItems.innerHTML = `
+                <div class="strategy-item">
+                    <span class="label">Tema</span>
+                    ${rodada.tema}
+                </div>
+                <div class="strategy-item problem">
+                    <span class="label">Problemática</span>
+                    ${rodada.problematica}
+                </div>
+                ${rodada.intervencoes.map((item, index) => `
+                    <div class="strategy-item intervention">
+                        <span class="label">Intervenção ${index + 1}</span>
+                        ${item.nome}
+                    </div>
+                `).join("")}
+            `;
+
+            // Análise Geral
+            generalAnalysis.textContent = avaliacao.analise_geral;
+
+            // Critérios
+            criteriaGrid.innerHTML = Object.keys(avaliacao.criterios).map(key => {
+                const criterion = avaliacao.criterios[key];
+                const scoreClass = getScoreClass(criterion.nota * 5);
+                return `
+                    <div class="criterion">
+                        <div class="criterion-title">${criteriaLabels[key]}</div>
+                        <div class="criterion-score ${scoreClass}">${criterion.nota}/2</div>
+                        <div class="criterion-description">${criterion.justificativa}</div>
+                    </div>
+                `;
+            }).join("");
+
+            // Pontos Fortes
+            strengthsList.innerHTML = avaliacao.pontos_fortes.map(ponto => `
+                <div class="list-item strength">✓ ${ponto}</div>
+            `).join("");
+
+            // Pontos Fracos
+            weaknessesList.innerHTML = avaliacao.pontos_fracos.map(ponto => `
+                <div class="list-item weakness">⚠ ${ponto}</div>
+            `).join("");
+
+            // Sugestão
+            suggestion.textContent = avaliacao.sugestao_melhoria;
+        }
+
+        carregarResultado();
+    </script>
+</body>
+</html>

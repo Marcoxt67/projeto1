@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rodada | Jogo de Intervenção</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/jogo.css">
+</head>
+<body>
+    <header class="game-header">
+        <a href="index.html" class="logo">INTERVENÇÃO</a>
+        <div class="round-info">RODADA <span>01</span></div>
+    </header>
+
+    <main class="game">
+        <section class="theme-section">
+            <div class="section-label blue-label">TEMA</div>
+
+            <div class="theme-card" id="themeCard">
+                <span class="card-type">FICHA AZUL</span>
+                <h1 id="themeName">Carregando tema...</h1>
+                <p id="themeDescription">Preparando a rodada.</p>
+            </div>
+        </section>
+
+        <section class="problem-section">
+            <div class="section-heading">
+                <div>
+                    <div class="section-label green-label">PROBLEMÁTICA</div>
+                    <h2>Escolha apenas uma</h2>
+                </div>
+
+                <div class="counter green-counter">
+                    <strong id="problemCount">0</strong>/1
+                </div>
+            </div>
+
+            <div class="problem-grid" id="problemGrid"></div>
+        </section>
+
+        <section class="intervention-section">
+            <div class="section-heading">
+                <div>
+                    <div class="section-label red-label">POSSIBILIDADES DE INTERVENÇÃO</div>
+                    <h2>Escolha exatamente 3</h2>
+                </div>
+
+                <div class="counter red-counter">
+                    <strong id="interventionCount">0</strong>/3
+                </div>
+            </div>
+
+            <div class="intervention-grid" id="interventionGrid"></div>
+
+            <div class="action-area">
+                <p id="selectionMessage">Carregando as fichas...</p>
+                <button id="confirmButton" class="confirm-button" type="button" disabled>
+                    Confirmar estratégia
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const themeName = document.getElementById("themeName");
+        const themeDescription = document.getElementById("themeDescription");
+        const problemGrid = document.getElementById("problemGrid");
+        const interventionGrid = document.getElementById("interventionGrid");
+        const problemCount = document.getElementById("problemCount");
+        const interventionCount = document.getElementById("interventionCount");
+        const confirmButton = document.getElementById("confirmButton");
+        const selectionMessage = document.getElementById("selectionMessage");
+
+        let rodada = null;
+        let selectedProblem = null;
+        const selectedInterventions = new Set();
+
+        async function carregarRodada() {
+            try {
+                const response = await fetch("/api/tema");
+
+                if (!response.ok) {
+                    throw new Error("Não foi possível carregar a rodada.");
+                }
+
+                rodada = await response.json();
+
+                themeName.textContent = rodada.tema.nome;
+                themeDescription.textContent = rodada.tema.descricao;
+
+                renderProblematicas();
+                renderIntervencoes();
+                updateGame();
+            } catch (error) {
+                console.error(error);
+                selectionMessage.textContent = "Erro ao carregar as fichas.";
+            }
+        }
+
+        function renderProblematicas() {
+            problemGrid.innerHTML = "";
+
+            rodada.problematicas.forEach((problem, index) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "problem-card";
+                button.dataset.id = problem.id;
+
+                button.innerHTML = `
+                    <span class="card-number">${String(index + 1).padStart(2, "0")}</span>
+                    <h3>${problem.nome}</h3>
+                    <span class="select-text">Selecionar</span>
+                `;
+
+                button.addEventListener("click", () => {
+                    document.querySelectorAll(".problem-card")
+                        .forEach(card => card.classList.remove("selected"));
+
+                    button.classList.add("selected");
+                    selectedProblem = problem;
+                    updateGame();
+                });
+
+                problemGrid.appendChild(button);
+            });
+        }
+
+        function renderIntervencoes() {
+            interventionGrid.innerHTML = "";
+
+            rodada.intervencoes.forEach((intervention) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "intervention-card";
+                button.dataset.id = intervention.id;
+                button.textContent = intervention.nome;
+
+                button.addEventListener("click", () => {
+                    const id = Number(intervention.id);
+
+                    if (selectedInterventions.has(id)) {
+                        selectedInterventions.delete(id);
+                        button.classList.remove("selected");
+                    } else {
+                        if (selectedInterventions.size >= 3) {
+                            selectionMessage.textContent =
+                                "Você já escolheu 3 intervenções. Retire uma para trocar.";
+                            return;
+                        }
+
+                        selectedInterventions.add(id);
+                        button.classList.add("selected");
+                    }
+
+                    updateGame();
+                });
+
+                interventionGrid.appendChild(button);
+            });
+        }
+
+        function updateGame() {
+            problemCount.textContent = selectedProblem ? "1" : "0";
+            interventionCount.textContent = selectedInterventions.size;
+
+            const ready = selectedProblem && selectedInterventions.size === 3;
+            confirmButton.disabled = !ready;
+
+            if (ready) {
+                selectionMessage.textContent =
+                    "Estratégia completa. Você pode confirmar.";
+            } else {
+                selectionMessage.textContent =
+                    `Selecione 1 problemática e 3 intervenções. (${selectedInterventions.size}/3 intervenções)`;
+            }
+        }
+
+        confirmButton.addEventListener("click", async () => {
+            confirmButton.disabled = true;
+            confirmButton.textContent = "Salvando...";
+
+            try {
+                const response = await fetch("/api/rodada", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        temaId: rodada.tema.id,
+                        problematicaId: selectedProblem.id,
+                        intervencoes: [...selectedInterventions]
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.erro || "Erro ao salvar rodada.");
+                }
+
+                sessionStorage.setItem("rodada", JSON.stringify(result));
+
+                // Nesta fase ainda não existe a avaliação por IA.
+                // A próxima etapa usará result.rodadaId para iniciar a avaliação.
+                window.location.href = `resultado.html?id=${result.rodadaId}`;
+            } catch (error) {
+                console.error(error);
+                selectionMessage.textContent = error.message;
+                confirmButton.disabled = false;
+                confirmButton.textContent = "Confirmar estratégia";
+            }
+        });
+
+        carregarRodada();
+    </script>
+</body>
+</html>
